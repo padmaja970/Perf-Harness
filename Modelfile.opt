@@ -1,0 +1,29 @@
+# Optimized Modelfile for smtek/Qwen3.8-27B:Q3_K_M on 16GB VRAM (RTX 5070 Ti)
+# ---------------------------------------------------------------
+# The original ships num_ctx=131072 (128K!) which makes the KV cache
+# ~9GB.  13.8GB weights + 9GB KV = 23GB > 16GB VRAM -> CPU spill = slow.
+# We cut context to 8192 -> KV cache drops to ~0.6GB. Everything fits.
+#
+# Build:  ollama create qwen27b-fast -f Modelfile.opt
+# Run:    ollama run qwen27b-fast
+
+FROM smtek/Qwen3.8-27B:Q3_K_M
+
+TEMPLATE {{ .Prompt }}
+
+# --- THE BIG FIX: cut context from 131072 -> 8192 ---
+# 8192 tokens is ~6,000 words of context. Plenty for chat + coding.
+# If you need more, try 16384 (but watch VRAM with nvidia-smi).
+PARAMETER num_ctx 8192
+
+# --- Generation params (from the original manifest) ---
+PARAMETER temperature 0.6
+PARAMETER top_k 20
+PARAMETER top_p 0.95
+PARAMETER repeat_penalty 1.0
+PARAMETER num_predict -1
+PARAMETER num_batch 512
+
+# --- Stop tokens ---
+PARAMETER stop <|im_start|>
+PARAMETER stop <|im_end|>
